@@ -1,0 +1,27 @@
+SELECT 
+r.session_id,
+s.program_name,
+s.login_name,
+s.host_name,
+'DBName'=db_name(r.database_id),
+r.blocking_session_id, --ID of the session that is blocking the request
+user_name(r.user_id) as UserName,
+r.command,
+t.text,
+r.percent_complete,
+s.login_time,
+s.last_request_start_time,
+r.total_elapsed_time/1000 as RequestElapsedTimeSec, --Total time elapsed in milliseconds, since the request arrived.
+r.wait_type, --If request is currently blocked, this shows the type of wait
+r.wait_time/1000 as WaitTimeSec, --If request is currently blocked, this shows duration in milliseconds, of the current wait.
+r.wait_resource, --If request is currently blocked, this shows the resource for which it is currently waiting. (DB:FileIDageNumber)
+r.last_wait_type, --If request has previously been blocked, this shows type of the last wait.
+r.open_transaction_count,
+s.status,
+s.memory_usage*8 as MemUsageKB --Number of 8-KB pages of memory used by this session.
+FROM sys.dm_exec_requests r
+INNER JOIN sys.dm_exec_sessions s ON r.session_id = s.session_id
+CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
+WHERE s.is_user_process = 1 --only displays user session and exclude system defined sessions
+AND t.text not like '%SELECT r.session_id, s.program_name%' -- excluding myself
+ORDER BY s.login_time
